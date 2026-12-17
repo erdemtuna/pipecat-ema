@@ -1,0 +1,62 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uvx ruff check .
+      - run: uvx ruff format --check .
+
+  test:
+    name: test (pipecat ${{ matrix.pipecat }}, python ${{ matrix.python }}, ${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        # The versions EMA Lightning supports.
+        python: ["3.11", "3.12", "3.13"]
+        # The minimum supported release and the latest release on PyPI.
+        pipecat: ["1.12.0", "1.18.0"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Install CPU PyTorch
+        run: |
+          uv venv
+          uv pip install torch --index-url https://download.pytorch.org/whl/cpu
+      - name: Install
+        run: uv pip install -e . --group dev "pipecat-ai==${{ matrix.pipecat }}"
+      - name: Versions
+        run: uv pip list | grep -iE "^(pipecat-ai|ema-lightning|normalizer-tr|torch) "
+        shell: bash
+      - name: Test
+        run: uv run --no-sync pytest -v
+        env:
+          PYTHONUTF8: "1"
+
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv build
+      - run: uvx twine check --strict dist/*
+      - name: Install the wheel and import it
+        run: |
+          uv venv /tmp/wheel-check
+          uv pip install --python /tmp/wheel-check torch --index-url https://download.pytorch.org/whl/cpu
+          uv pip install --python /tmp/wheel-check dist/*.whl
+          /tmp/wheel-check/bin/python -c "import pipecat_ema as m; print(m.__version__, m.EMATTSService)"
