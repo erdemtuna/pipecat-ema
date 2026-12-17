@@ -1,0 +1,95 @@
+[project]
+name = "pipecat-ema"
+version = "0.1.0"
+description = "EMA Lightning Turkish text-to-speech for Pipecat voice agents: a local, streaming TTS service for CPU and GPU."
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+authors = [{ name = "Erdem Tuna" }]
+requires-python = ">=3.11, <3.14"
+keywords = [
+    "pipecat",
+    "ema-lightning",
+    "turkish",
+    "tts",
+    "text-to-speech",
+    "speech-synthesis",
+    "voice-agent",
+    "voice-agents",
+    "voice-ai",
+    "conversational-ai",
+    "local-tts",
+    "turkce",
+]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "Natural Language :: Turkish",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Communications",
+    "Topic :: Multimedia :: Sound/Audio :: Speech",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+    "Topic :: Software Development :: Libraries :: Python Modules",
+    "Typing :: Typed",
+]
+dependencies = [
+    "pipecat-ai>=1.12.0,<2",
+    "ema-lightning>=1.1.2,<2",
+]
+
+[project.urls]
+Homepage = "https://github.com/erdemtuna/pipecat-ema"
+Documentation = "https://github.com/erdemtuna/pipecat-ema#readme"
+Source = "https://github.com/erdemtuna/pipecat-ema"
+Issues = "https://github.com/erdemtuna/pipecat-ema/issues"
+Changelog = "https://github.com/erdemtuna/pipecat-ema/blob/main/CHANGELOG.md"
+"EMA Lightning" = "https://github.com/canberk7/ema-lightning"
+Model = "https://huggingface.co/canberkkkkkk/ema-lightning"
+Pipecat = "https://github.com/pipecat-ai/pipecat"
+
+[dependency-groups]
+dev = [
+    "pytest>=8",
+    "pytest-asyncio>=0.24",
+    "ruff>=0.6",
+]
+examples = [
+    "pipecat-ai[deepgram,openai,runner,silero,webrtc]",
+    "python-dotenv",
+]
+
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/pipecat_ema"]
+
+[tool.hatch.build.targets.sdist]
+include = ["src", "tests", "examples", "docs", "README.md", "CHANGELOG.md", "CONTRIBUTING.md", "LICENSE"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]
+markers = ["real_model: runs the real EMA Lightning model (set PIPECAT_EMA_REAL_MODEL=1)"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "D"]
+ignore = ["D105", "D107"]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["D"]
+"examples/**" = ["D"]
