@@ -1,6 +1,6 @@
 [project]
 name = "pipecat-ema"
-version = "0.1.0"
+version = "0.1.1"
 description = "EMA Lightning Turkish text-to-speech for Pipecat voice agents: a local, streaming TTS service for CPU and GPU."
 readme = "README.md"
 license = "Apache-2.0"
