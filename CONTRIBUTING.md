@@ -43,7 +43,7 @@ PIPECAT_EMA_REAL_MODEL=1 uv run pytest tests/test_real_model.py -s
 
 `PIPECAT_EMA_DEVICE` picks the device (default `cpu`) and `PIPECAT_EMA_WAV` saves
 the audio. CI runs the other tests against Pipecat 1.12.0 and 1.18.0 on Python
-3.11–3.13 on Ubuntu and Windows, lint, and a build with `twine check --strict`.
+3.11–3.14 on Ubuntu and Windows, lint, and a build with `twine check --strict`.
 
 ## Code layout
 

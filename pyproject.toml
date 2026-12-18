@@ -1,12 +1,12 @@
 [project]
 name = "pipecat-ema"
-version = "0.1.0"
+version = "0.1.1"
 description = "EMA Lightning Turkish text-to-speech for Pipecat voice agents: a local, streaming TTS service for CPU and GPU."
 readme = "README.md"
 license = "Apache-2.0"
 license-files = ["LICENSE"]
 authors = [{ name = "Erdem Tuna" }]
-requires-python = ">=3.11, <3.14"
+requires-python = ">=3.11, <3.15"
 keywords = [
     "pipecat",
     "ema-lightning",
@@ -31,6 +31,7 @@ classifiers = [
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
     "Topic :: Communications",
     "Topic :: Multimedia :: Sound/Audio :: Speech",
     "Topic :: Scientific/Engineering :: Artificial Intelligence",

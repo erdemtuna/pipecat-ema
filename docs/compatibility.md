@@ -4,7 +4,7 @@
 |---|---|
 | Pipecat | `>=1.12.0,<2`. CI tests 1.12.0 (the minimum) and 1.18.0 (the latest release). |
 | EMA Lightning | `ema-lightning>=1.1.2,<2` |
-| Python | 3.11–3.13, the versions EMA Lightning supports. |
+| Python | 3.11–3.14. CI tests all four. EMA Lightning's README lists 3.11–3.13, but its package allows any version from 3.11, and it runs on 3.14 with PyTorch's cp314 wheels. |
 | PyTorch | 2.1 or newer, CPU or CUDA build. See [Devices](https://github.com/erdemtuna/pipecat-ema/blob/main/docs/devices.md). |
 | Platforms | Linux, Windows and macOS, wherever PyTorch runs. CI runs on Ubuntu and Windows with CPU PyTorch. |
 
@@ -29,9 +29,8 @@ The service pushes each sentence's text after its audio, as Pipecat does for
 TTS services without word timestamps. If EMA Lightning adds word timings to
 streaming, the service can push word-level `TTSTextFrame`s.
 
-## Python 3.14 and 3.15
+## Python 3.15
 
-EMA Lightning lists CPython 3.11–3.13, and this package follows it. Python 3.15
-is also blocked by Pipecat: pipecat-ai depends on onnxruntime, which has no
-CPython 3.15 wheels yet
+Python 3.15 is blocked by Pipecat: pipecat-ai depends on onnxruntime, which has
+no CPython 3.15 wheels yet
 ([microsoft/onnxruntime#33271](https://github.com/microsoft/onnxruntime/issues/33271)).

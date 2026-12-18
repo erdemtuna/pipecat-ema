@@ -6,6 +6,15 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-18
+
+### Added
+
+- Python 3.14 support. `requires-python` is now `>=3.11, <3.15`, and CI tests
+  Python 3.14 with Pipecat 1.12.0 and 1.18.0 on Ubuntu and Windows. 0.1.0
+  stopped at 3.13 because EMA Lightning's README lists 3.11–3.13; its package
+  allows 3.14, and it runs there with PyTorch's cp314 wheels.
+
 ## [0.1.0] - 2026-12-17
 
 First release.
@@ -35,5 +44,6 @@ First release.
   `speak-to-wav.py` (no API keys).
 - Tested with Pipecat 1.12.0 and 1.18.0 on Python 3.11–3.13, Ubuntu and Windows.
 
-[Unreleased]: https://github.com/erdemtuna/pipecat-ema/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/erdemtuna/pipecat-ema/compare/v0.1.1...HEAD
+[0.1.1]: https://github.com/erdemtuna/pipecat-ema/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/erdemtuna/pipecat-ema/releases/tag/v0.1.0
