@@ -6,6 +6,11 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- CI tests Pipecat 1.19.0, the latest release, instead of 1.18.0, alongside the
+  minimum 1.12.0.
+
 ## [0.1.1] - 2026-12-18
 
 ### Added
