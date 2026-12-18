@@ -91,7 +91,7 @@ it; that package is for TTS engines without Turkish normalization.
 | [Examples](https://github.com/erdemtuna/pipecat-ema/blob/main/examples/README.md) | A voice agent and a WAV writer |
 | [Contributing](https://github.com/erdemtuna/pipecat-ema/blob/main/CONTRIBUTING.md) | Development setup, checks and releases |
 
-Tested with Pipecat v1.12.0 and v1.18.0. Report voice or reading problems to
+Tested with Pipecat v1.12.0 and v1.19.0. Report voice or reading problems to
 [EMA Lightning](https://github.com/canberk7/ema-lightning/issues) and Pipecat
 integration problems [here](https://github.com/erdemtuna/pipecat-ema/issues).
 Changes are listed in the
