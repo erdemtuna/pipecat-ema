@@ -18,9 +18,9 @@ Community-maintained; not affiliated with Daily or the Pipecat team.
 pip install pipecat-ema
 ```
 
-Requires Python 3.11–3.14, `pipecat-ai>=1.12.0,<2` and `ema-lightning>=1.1.2,<2`,
-which brings PyTorch. On Linux without an NVIDIA GPU, install the CPU build of
-PyTorch first to skip about 1.5 GB of CUDA packages:
+Requires Python 3.11–3.14, `pipecat-ai>=1.12.0,<2` and `ema-lightning>=1.2.0,<2`,
+which brings PyTorch 2.6 or newer. On Linux without an NVIDIA GPU, install the
+CPU build of PyTorch first to skip about 1.5 GB of CUDA packages:
 
 ```sh
 pip install torch --index-url https://download.pytorch.org/whl/cpu
