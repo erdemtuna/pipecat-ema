@@ -14,8 +14,8 @@ way EMA Lightning resolves it).
 
 ## Installing PyTorch
 
-ema-lightning depends on `torch>=2.1`. Which build you get decides which devices
-work:
+ema-lightning 1.2.0 depends on `torch>=2.6`, the first release with the fix for
+CVE-2025-32434. Which build you get decides which devices work:
 
 - **CPU only.** On Linux the default PyTorch wheel includes CUDA and pulls in
   about 1.5 GB of NVIDIA packages. Install the CPU build first:
@@ -51,9 +51,10 @@ load it again. Pass `model=` to use an `EMA` you loaded yourself.
 Importing PyTorch and loading the model can take several seconds; on a cold
 Windows laptop, importing PyTorch alone took 12–21 seconds in our tests. With
 `warmup=True` (the default) this happens in the background as soon as the
-pipeline starts, followed by one short synthesis that runs EMA Lightning's
-first-use setup. The pipeline itself starts immediately. A reply that comes
-before the warmup finishes waits for it; it is not dropped.
+pipeline starts: the service loads the model and synthesizes one short phrase,
+so the first real sentence does not pay for loading or first use. The pipeline
+itself starts immediately. A reply that comes before the warmup finishes waits
+for it; it is not dropped.
 
 The first load downloads the weights (about 34 MB) from
 [Hugging Face](https://huggingface.co/canberkkkkkk/ema-lightning) into the

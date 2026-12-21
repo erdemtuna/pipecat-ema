@@ -4,10 +4,18 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.2.0] - 2026-12-21
 
 ### Changed
 
+- Requires EMA Lightning 1.2.0 or newer (`ema-lightning>=1.2.0,<2`). EMA
+  Lightning 1.2.0 raises its own floors to PyTorch 2.6 (CVE-2025-32434) and
+  normalizer-tr 0.8, so pipecat-ema now installs with PyTorch 2.6 or newer. It
+  also fixes a CPU stall where the first stream of a sentence paused after its
+  first second; pipecat-ema gets the fix without code changes. The public API is
+  unchanged.
+- Warmup is documented as what it is: loading the model and synthesizing one
+  short phrase, so the first real sentence does not pay for either.
 - CI tests Pipecat 1.19.0, the latest release, instead of 1.18.0, alongside the
   minimum 1.12.0.
 
@@ -49,6 +57,6 @@ First release.
   `speak-to-wav.py` (no API keys).
 - Tested with Pipecat 1.12.0 and 1.18.0 on Python 3.11–3.13, Ubuntu and Windows.
 
-[Unreleased]: https://github.com/erdemtuna/pipecat-ema/compare/v0.1.1...HEAD
+[0.2.0]: https://github.com/erdemtuna/pipecat-ema/compare/v0.1.1...v0.2.0
 [0.1.1]: https://github.com/erdemtuna/pipecat-ema/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/erdemtuna/pipecat-ema/releases/tag/v0.1.0
