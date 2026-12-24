@@ -3,9 +3,9 @@
 | | Versions |
 |---|---|
 | Pipecat | `>=1.12.0,<2`. CI tests 1.12.0 (the minimum) and 1.19.0 (the latest release). |
-| EMA Lightning | `ema-lightning>=1.2.0,<2` |
+| EMA Lightning | `ema-lightning>=1.3.0,<2`. 1.3.0 added `Stream.cancel()`, which the service uses to stop synthesis on an interruption. |
 | Python | 3.11–3.14. CI tests all four. EMA Lightning's README lists 3.11–3.13, but its package allows any version from 3.11, and it runs on 3.14 with PyTorch's cp314 wheels. |
-| PyTorch | 2.6 or newer (EMA Lightning 1.2.0's floor, for CVE-2025-32434), CPU or CUDA build. See [Devices](https://github.com/erdemtuna/pipecat-ema/blob/main/docs/devices.md). |
+| PyTorch | 2.6 or newer (EMA Lightning's floor since 1.2.0, for CVE-2025-32434), CPU or CUDA build. See [Devices](https://github.com/erdemtuna/pipecat-ema/blob/main/docs/devices.md). |
 | Platforms | Linux, Windows and macOS, wherever PyTorch runs. CI runs on Ubuntu and Windows with CPU PyTorch. |
 
 ## Audio context keepalive on Pipecat 1.12–1.17

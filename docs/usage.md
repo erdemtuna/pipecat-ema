@@ -79,11 +79,14 @@ tts = EMATTSService(text_transforms=[("*", strip_markdown)])
 
 ## Interruptions
 
-Each sentence is synthesized on its own thread and streamed in chunks: about
-one second of audio first, then up to four seconds at a time. When the user
-interrupts, the service stops the sentence's stream; EMA Lightning finishes the
-chunk it is computing, drops the rest of that sentence's work, and no audio is
-sent after the interruption.
+Each sentence is streamed in chunks as EMA Lightning synthesizes it: about one
+second of audio first, then up to four seconds at a time. The service waits for
+each chunk on a worker thread, so the event loop never blocks. When the user
+interrupts, the service cancels the sentence's EMA Lightning stream
+(`Stream.cancel()`): the wait for the next chunk ends at once, EMA Lightning
+drops the rest of that sentence's queued work after the batch it is computing,
+and no audio is sent after the interruption. `EndFrame` and `CancelFrame` cancel
+every stream in progress, including the warmup.
 
 ## Errors
 

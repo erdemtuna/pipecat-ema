@@ -14,7 +14,7 @@ way EMA Lightning resolves it).
 
 ## Installing PyTorch
 
-ema-lightning 1.2.0 depends on `torch>=2.6`, the first release with the fix for
+ema-lightning 1.3.0 depends on `torch>=2.6`, the first release with the fix for
 CVE-2025-32434. Which build you get decides which devices work:
 
 - **CPU only.** On Linux the default PyTorch wheel includes CUDA and pulls in
