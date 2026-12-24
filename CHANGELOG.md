@@ -19,6 +19,8 @@ All notable changes to this project are documented here. The format follows
 - Warmup is cancelled with the other streams when the pipeline ends or is
   cancelled, instead of running to the end in the background.
 
+## [0.2.0] - 2026-12-21
+
 ### Changed
 
 - Requires EMA Lightning 1.2.0 or newer (`ema-lightning>=1.2.0,<2`). EMA
