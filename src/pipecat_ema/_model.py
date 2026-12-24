@@ -7,7 +7,6 @@ importing ``pipecat_ema`` stays fast.
 import asyncio
 import threading
 from collections.abc import AsyncIterator, Callable
-from queue import Empty, Full, Queue
 from typing import Any
 
 from loguru import logger
@@ -93,14 +92,13 @@ def pcm16(chunk: Any) -> bytes:
 
 
 class PCMStream:
-    """Run one ``EMA.stream()`` call on its own thread and hand PCM16 chunks to asyncio.
+    """Bridge one EMA Lightning ``Stream`` to asyncio as PCM16 chunks.
 
-    The producer thread owns the EMA generator: a running ``next()`` cannot be
-    interrupted, and a generator cannot be closed from another thread while it
-    runs. Cancelling sets a flag; the producer closes the generator after the
-    chunk in progress, which makes EMA drop the rest of that text's work. No
-    chunk is delivered after cancellation. The queue holds at most two chunks,
-    so a slow consumer slows synthesis down instead of buffering it.
+    Loading the model and waiting for each chunk run on worker threads, so the
+    event loop never blocks. :meth:`cancel` calls EMA's ``Stream.cancel()``:
+    EMA drops the rest of the text's work and wakes the thread waiting for the
+    next chunk, so nothing keeps running for a cancelled stream. No chunk is
+    delivered after cancellation.
     """
 
     def __init__(
@@ -116,7 +114,7 @@ class PCMStream:
 
         Args:
             text: Text to synthesize. EMA Lightning normalizes it itself.
-            get_model: Returns the EMA model. Called on the producer thread, so a
+            get_model: Returns the EMA model. Called on a worker thread, so a
                 slow first load does not block the event loop.
             sample_rate: One of :data:`EMA_SAMPLE_RATES`.
             speed: Speaking rate, from 0.25 to 4.
@@ -127,68 +125,46 @@ class PCMStream:
         self._sample_rate = sample_rate
         self._speed = speed
         self._seed = seed
-        self._queue: Queue = Queue(maxsize=2)
-        self._cancelled = threading.Event()
-        self._thread = threading.Thread(target=self._produce, name="pipecat-ema", daemon=True)
+        self._lock = threading.Lock()
+        self._cancelled = False
+        self._closed = False
+        self._stream: Any = None
 
     @property
     def cancelled(self) -> bool:
         """Whether the stream was cancelled."""
-        return self._cancelled.is_set()
+        return self._cancelled
 
     def cancel(self):
         """Stop the stream. Safe to call from any thread, more than once."""
-        self._cancelled.set()
-        while True:
-            try:
-                self._queue.get_nowait()
-            except Empty:
-                return
+        self._cancelled = True
+        self._close()
 
-    def _put(self, item: Any):
-        while not self._cancelled.is_set():
-            try:
-                self._queue.put(item, timeout=0.05)
-                return
-            except Full:
-                continue
+    def _close(self):
+        with self._lock:
+            self._closed = True
+            stream = self._stream
+        if stream is not None:
+            stream.cancel()
 
-    def _produce(self):
-        iterator = None
+    def _open(self) -> Any:
+        model = self._get_model()
+        stream = model.stream(
+            self._text, speed=self._speed, seed=self._seed, sample_rate=self._sample_rate
+        )
+        with self._lock:
+            if not self._closed:
+                self._stream = stream
+                return stream
+        stream.cancel()
+        return None
+
+    def _next(self) -> bytes | None:
         try:
-            model = self._get_model()
-            if self._cancelled.is_set():
-                return
-            iterator = iter(
-                model.stream(
-                    self._text,
-                    speed=self._speed,
-                    seed=self._seed,
-                    sample_rate=self._sample_rate,
-                )
-            )
-            for chunk in iterator:
-                if self._cancelled.is_set():
-                    break
-                audio = pcm16(chunk)
-                if audio:
-                    self._put(audio)
-        except Exception as error:
-            self._put(error)
-        finally:
-            close = getattr(iterator, "close", None)
-            if close is not None:
-                try:
-                    close()
-                except Exception as error:
-                    self._put(error)
-            self._put(None)
-
-    def _read(self) -> Any:
-        try:
-            return self._queue.get(timeout=0.1)
-        except Empty:
-            return b""
+            chunk = next(self._stream)
+        except StopIteration:
+            return None
+        return pcm16(chunk)
 
     async def chunks(self) -> AsyncIterator[bytes]:
         """Yield PCM16 chunks until EMA finishes, the stream is cancelled, or EMA fails.
@@ -196,15 +172,14 @@ class PCMStream:
         Raises:
             Exception: Whatever loading the model or synthesis raised.
         """
-        self._thread.start()
         try:
-            while not self._cancelled.is_set():
-                item = await asyncio.to_thread(self._read)
-                if self._cancelled.is_set() or item is None:
+            if self._cancelled or await asyncio.to_thread(self._open) is None:
+                return
+            while not self._cancelled:
+                audio = await asyncio.to_thread(self._next)
+                if audio is None or self._cancelled:
                     return
-                if isinstance(item, BaseException):
-                    raise item
-                if item:
-                    yield item
+                if audio:
+                    yield audio
         finally:
-            self.cancel()
+            self._close()

@@ -8,6 +8,7 @@ import types
 import numpy as np
 import pytest
 from pipecat.frames.frames import (
+    CancelFrame,
     ErrorFrame,
     InterruptionFrame,
     TTSAudioRawFrame,
@@ -25,6 +26,45 @@ from pipecat_ema._model import pcm16
 CHUNK_SAMPLES = 480
 
 
+class FakeStream:
+    """Stands in for ema_lightning.Stream: cancel() from any thread wakes a waiting reader."""
+
+    def __init__(self, model, fail):
+        self.model = model
+        self.fail = fail
+        self.sent = 0
+        self.cancelled = threading.Event()
+        self.over = False
+
+    def __iter__(self):
+        return self
+
+    def __next__(self):
+        if self.over or self.cancelled.is_set():
+            raise StopIteration
+        with self.model.lock:
+            self.model.waiting += 1
+        try:
+            if self.fail:
+                self.over = True
+                raise RuntimeError("synthesis exploded")
+            self.cancelled.wait(self.model.chunk_delay if self.sent else self.model.first_delay)
+            if self.cancelled.is_set() or self.sent == self.model.chunks:
+                self.over = True
+                raise StopIteration
+            self.sent += 1
+            self.model.produced += 1
+            return np.full(self.model.samples, 0.25, dtype=np.float32)
+        finally:
+            with self.model.lock:
+                self.model.waiting -= 1
+
+    def cancel(self):
+        self.cancelled.set()
+
+    close = cancel
+
+
 class FakeEMA:
     """Stands in for ema_lightning.EMA: records calls and streams constant float32 chunks."""
 
@@ -35,29 +75,29 @@ class FakeEMA:
         self.chunk_delay = chunk_delay
         self.fail_calls = set(fail_calls)
         self.calls: list[dict] = []
+        self.streams: list[FakeStream] = []
         self.produced = 0
-        self.closed = threading.Event()
+        self.waiting = 0
+        self.lock = threading.Lock()
 
     def stream(self, text, speed=1.0, seed=None, sample_rate=48000):
         index = len(self.calls)
         self.calls.append({"text": text, "speed": speed, "seed": seed, "sample_rate": sample_rate})
-        return self._chunks(index)
-
-    def _chunks(self, index):
-        try:
-            if index in self.fail_calls:
-                raise RuntimeError("synthesis exploded")
-            time.sleep(self.first_delay)
-            for i in range(self.chunks):
-                if i:
-                    time.sleep(self.chunk_delay)
-                self.produced += 1
-                yield np.full(self.samples, 0.25, dtype=np.float32)
-        finally:
-            self.closed.set()
+        stream = FakeStream(self, fail=index in self.fail_calls)
+        self.streams.append(stream)
+        return stream
 
     def spoken_calls(self):
         return [c for c in self.calls if c["text"] != "Merhaba."]
+
+    def wait_idle(self, timeout=2.0):
+        """True once no thread is waiting for a chunk."""
+        deadline = time.monotonic() + timeout
+        while time.monotonic() < deadline:
+            if self.waiting == 0:
+                return True
+            time.sleep(0.01)
+        return False
 
 
 def make_tts(model, **kwargs):
@@ -122,12 +162,70 @@ async def test_interruption_stops_synthesis_and_audio():
         ],
     )
 
-    assert model.closed.wait(2)
+    (stream,) = model.streams
+    assert stream.cancelled.is_set()
     assert 0 < model.produced < 200
     index = next(i for i, f in enumerate(down) if isinstance(f, InterruptionFrame))
     assert audio_frames(down[:index])
     assert not audio_frames(down[index:])
     assert tts._streams == {}
+    assert model.wait_idle()
+
+
+async def test_interruption_wakes_a_stream_waiting_for_its_next_chunk():
+    # EMA Lightning 1.3's Stream.cancel() drops the work and wakes the thread
+    # blocked on the next chunk, so the interruption does not wait for a slow
+    # chunk to finish and no worker thread is left behind.
+    model = FakeEMA(chunks=3, chunk_delay=60)
+    tts = make_tts(model)
+
+    start = time.monotonic()
+    down, _ = await run_test(
+        tts,
+        frames_to_send=[
+            TTSSpeakFrame("Uzun bir cümle."),
+            SleepFrame(sleep=0.5),
+            InterruptionFrame(),
+            SleepFrame(sleep=0.2),
+        ],
+    )
+
+    assert time.monotonic() - start < 10
+    (stream,) = model.streams
+    assert stream.cancelled.is_set()
+    assert model.produced == 1
+    assert model.wait_idle()
+    index = next(i for i, f in enumerate(down) if isinstance(f, InterruptionFrame))
+    assert sum(len(f.audio) for f in audio_frames(down[:index])) == CHUNK_SAMPLES * 2
+    assert not audio_frames(down[index:])
+    assert tts._streams == {}
+
+
+async def test_cancel_frame_cancels_every_active_stream_and_the_warmup(fake_ema_module):
+    tts = EMATTSService(device="cpu", sample_rate=24000)
+    tts._get_model()
+    (model,) = fake_ema_module
+    model.chunks, model.chunk_delay = 3, 60
+
+    start = time.monotonic()
+    await run_test(
+        tts,
+        frames_to_send=[
+            SleepFrame(sleep=0.3),
+            TTSSpeakFrame("Birinci cümle."),
+            SleepFrame(sleep=0.5),
+            CancelFrame(),
+        ],
+        send_end_frame=False,
+    )
+
+    assert time.monotonic() - start < 10
+    texts = [c["text"] for c in model.calls]
+    assert texts == ["Merhaba.", "Birinci cümle."]
+    assert all(s.cancelled.is_set() for s in model.streams)
+    assert model.wait_idle()
+    assert tts._streams == {}
+    assert tts._warmup_stream is None
 
 
 async def test_cold_start_longer_than_stop_timeout_keeps_one_audio_context():

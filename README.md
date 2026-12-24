@@ -18,7 +18,7 @@ Community-maintained; not affiliated with Daily or the Pipecat team.
 pip install pipecat-ema
 ```
 
-Requires Python 3.11–3.14, `pipecat-ai>=1.12.0,<2` and `ema-lightning>=1.2.0,<2`,
+Requires Python 3.11–3.14, `pipecat-ai>=1.12.0,<2` and `ema-lightning>=1.3.0,<2`,
 which brings PyTorch 2.6 or newer. On Linux without an NVIDIA GPU, install the
 CPU build of PyTorch first to skip about 1.5 GB of CUDA packages:
 
@@ -52,7 +52,8 @@ pipeline = Pipeline(
 The model loads in the background when the pipeline starts; the first start
 downloads the weights (about 34 MB) from
 [Hugging Face](https://huggingface.co/canberkkkkkk/ema-lightning). When the user
-interrupts, synthesis stops and no more audio is sent.
+interrupts, the service cancels EMA Lightning's stream for that sentence: its
+remaining work is dropped and no more audio is sent.
 
 ## Run the example
 

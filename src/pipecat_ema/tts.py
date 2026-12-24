@@ -58,7 +58,8 @@ class EMATTSService(TTSService):
     service instance. Loading happens in the background when the pipeline
     starts (``warmup=True``) or on the first sentence, and never blocks the
     event loop. Each sentence is streamed as 16-bit PCM while it is
-    synthesized; an interruption stops synthesis after the chunk in progress.
+    synthesized. An interruption cancels the sentence's EMA Lightning stream:
+    EMA drops the rest of its work at once and no more audio is sent.
     """
 
     Settings = EMATTSSettings
@@ -121,6 +122,7 @@ class EMATTSService(TTSService):
         self._model = model
         self._streams: dict[str, set[PCMStream]] = {}
         self._warmup_task: asyncio.Task | None = None
+        self._warmup_stream: PCMStream | None = None
 
     def can_generate_metrics(self) -> bool:
         """Indicate that this service supports TTFB and usage metrics.
@@ -183,22 +185,33 @@ class EMATTSService(TTSService):
             for stream in streams:
                 stream.cancel()
         self._streams.clear()
+        if self._warmup_stream is not None:
+            self._warmup_stream.cancel()
         if self._warmup_task is not None:
             await self.cancel_task(self._warmup_task)
             self._warmup_task = None
 
-    def _prepare(self):
-        """Load the model and synthesize a short phrase once (runs on a worker thread)."""
-        model = self._get_model()
-        for _ in model.stream(WARMUP_TEXT, seed=0, sample_rate=self._ema_sample_rate()):
-            pass
-
     async def _run_warmup(self):
+        """Load the model and synthesize a short phrase once."""
+        stream = PCMStream(
+            WARMUP_TEXT,
+            get_model=self._get_model,
+            sample_rate=self._ema_sample_rate(),
+            speed=1.0,
+            seed=0,
+        )
+        self._warmup_stream = stream
         try:
-            await asyncio.to_thread(self._prepare)
-            logger.debug(f"{self}: EMA Lightning is ready")
+            async for _ in stream.chunks():
+                pass
+            if not stream.cancelled:
+                logger.debug(f"{self}: EMA Lightning is ready")
         except Exception as e:
             await self.push_error(error_msg=f"EMA Lightning failed to load: {e}", exception=e)
+        finally:
+            stream.cancel()
+            if self._warmup_stream is stream:
+                self._warmup_stream = None
 
     def _ema_sample_rate(self) -> int:
         rate = self.sample_rate

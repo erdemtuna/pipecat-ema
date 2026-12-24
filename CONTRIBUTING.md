@@ -34,8 +34,8 @@ uv run ruff check .
 uv run ruff format --check .
 ```
 
-The tests use a fake model and need no weights. One smoke test runs the real
-model; it is skipped unless you ask for it:
+The tests use a fake model and need no weights. Two smoke tests run the real
+model; they are skipped unless you ask for them:
 
 ```sh
 PIPECAT_EMA_REAL_MODEL=1 uv run pytest tests/test_real_model.py -s
@@ -50,9 +50,9 @@ the audio. CI runs the other tests against Pipecat 1.12.0 and 1.19.0 on Python
 | Path | Contents |
 |---|---|
 | `src/pipecat_ema/tts.py` | `EMATTSService` and `EMATTSSettings` |
-| `src/pipecat_ema/_model.py` | The shared model cache (`load_model`), PCM16 conversion and the threaded, cancellable stream |
+| `src/pipecat_ema/_model.py` | The shared model cache (`load_model`), PCM16 conversion and the bridge from EMA Lightning's cancellable `Stream` to asyncio |
 | `tests/test_tts.py` | The service in Pipecat pipelines with a fake model: streaming, interruption, the 1.12 context keepalive, errors, devices, settings |
-| `tests/test_real_model.py` | The opt-in real-model smoke test |
+| `tests/test_real_model.py` | The opt-in real-model smoke tests: speech, and an interruption cancelling the EMA stream |
 | `examples/` | See the [examples guide](https://github.com/erdemtuna/pipecat-ema/blob/main/examples/README.md) |
 
 The service must not normalize text itself (EMA Lightning does), must not block

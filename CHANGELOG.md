@@ -4,7 +4,20 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
-## [0.2.0] - 2026-12-21
+## [0.3.0] - 2026-12-24
+
+### Changed
+
+- Requires EMA Lightning 1.3.0 or newer (`ema-lightning>=1.3.0,<2`). The service
+  now uses EMA Lightning's `Stream.cancel()` to stop synthesis. An interruption,
+  `EndFrame` or `CancelFrame` cancels the sentence's EMA stream: the wait for the
+  next chunk ends at once instead of after the chunk in progress, and EMA
+  Lightning drops the rest of that sentence's queued work. pipecat-ema's own
+  producer thread and chunk queue are gone; loading the model and each chunk
+  still run on worker threads, so the event loop never blocks. The public API is
+  unchanged.
+- Warmup is cancelled with the other streams when the pipeline ends or is
+  cancelled, instead of running to the end in the background.
 
 ### Changed
 
@@ -57,6 +70,7 @@ First release.
   `speak-to-wav.py` (no API keys).
 - Tested with Pipecat 1.12.0 and 1.18.0 on Python 3.11–3.13, Ubuntu and Windows.
 
+[0.3.0]: https://github.com/erdemtuna/pipecat-ema/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/erdemtuna/pipecat-ema/compare/v0.1.1...v0.2.0
 [0.1.1]: https://github.com/erdemtuna/pipecat-ema/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/erdemtuna/pipecat-ema/releases/tag/v0.1.0
